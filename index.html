@@ -1,0 +1,973 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#0b1220">
+    <meta
+      name="description"
+      content="Tableau de bord de visualisation des graphiques et des zones de marché détectées."
+    >
+    <title>TradeView — Analyse graphique</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+        --page: #0b1220;
+        --panel: #111b2d;
+        --panel-raised: #152238;
+        --border: #26364f;
+        --text: #e5edf8;
+        --muted: #9aabc2;
+        --accent: #60a5fa;
+        --green: #4ade80;
+        --red: #fb7185;
+        --amber: #fbbf24;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        min-width: 320px;
+        min-height: 100vh;
+        margin: 0;
+        background:
+          radial-gradient(ellipse at 10% 0%, rgb(37 99 235 / 12%), transparent 34rem),
+          var(--page);
+        color: var(--text);
+      }
+
+      button,
+      input,
+      select {
+        font: inherit;
+      }
+
+      .page-shell {
+        width: min(1440px, calc(100% - 40px));
+        margin: 0 auto;
+        padding: 32px 0 24px;
+      }
+
+      .page-header,
+      .panel-heading,
+      .form-actions,
+      .capture-heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+      }
+
+      .page-header {
+        margin-bottom: 24px;
+      }
+
+      .eyebrow {
+        margin: 0 0 8px;
+        color: var(--accent);
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: 0.13em;
+        text-transform: uppercase;
+      }
+
+      h1,
+      h2,
+      p {
+        margin-top: 0;
+      }
+
+      h1 {
+        margin-bottom: 8px;
+        font-size: clamp(1.7rem, 3vw, 2.25rem);
+        letter-spacing: -0.04em;
+      }
+
+      h2 {
+        margin-bottom: 0;
+        font-size: 1rem;
+        letter-spacing: -0.01em;
+      }
+
+      .subtitle,
+      .muted,
+      .helper-text {
+        color: var(--muted);
+      }
+
+      .subtitle {
+        margin-bottom: 0;
+        font-size: 0.95rem;
+      }
+
+      .free-badge,
+      .count-badge,
+      .probability-badge {
+        display: inline-flex;
+        align-items: center;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        white-space: nowrap;
+      }
+
+      .free-badge {
+        gap: 8px;
+        padding: 8px 12px;
+        color: #bbf7d0;
+        background: rgb(34 197 94 / 8%);
+        font-size: 0.8rem;
+        font-weight: 650;
+      }
+
+      .free-badge::before {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--green);
+        content: "";
+      }
+
+      .panel {
+        min-width: 0;
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        background: linear-gradient(145deg, rgb(21 34 56 / 96%), rgb(15 25 42 / 98%));
+        box-shadow: 0 16px 38px rgb(0 0 0 / 12%);
+      }
+
+      .connection-panel {
+        margin-bottom: 20px;
+        padding: 20px;
+      }
+
+      .panel-heading {
+        margin-bottom: 18px;
+      }
+
+      .connection-grid {
+        display: grid;
+        grid-template-columns: minmax(180px, 1fr) minmax(180px, 1fr) minmax(150px, 0.75fr) auto;
+        align-items: end;
+        gap: 14px;
+      }
+
+      .field {
+        display: grid;
+        gap: 7px;
+      }
+
+      .field label {
+        color: #cbd7e8;
+        font-size: 0.82rem;
+        font-weight: 600;
+      }
+
+      .field-label {
+        color: #cbd7e8;
+        font-size: 0.82rem;
+        font-weight: 600;
+      }
+
+      .timeframe-summary {
+        display: flex;
+        min-height: 42px;
+        align-items: center;
+        padding: 9px 11px;
+        border: 1px solid #344763;
+        border-radius: 9px;
+        background: #0c1627;
+        color: #bfdbfe;
+        font-size: 0.86rem;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+
+      .field input,
+      .field select {
+        width: 100%;
+        min-height: 42px;
+        padding: 9px 11px;
+        border: 1px solid #344763;
+        border-radius: 9px;
+        outline: none;
+        background: #0c1627;
+        color: var(--text);
+      }
+
+      .field input:focus,
+      .field select:focus,
+      button:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+
+      .capture-upload-field {
+        max-width: 420px;
+        margin-top: 16px;
+      }
+
+      .capture-upload-field input[type="file"] {
+        min-height: 44px;
+        padding: 7px;
+        font-size: 0.8rem;
+      }
+
+      .capture-upload-field input[type="file"]::file-selector-button {
+        min-height: 28px;
+        margin-right: 10px;
+        padding: 4px 9px;
+        border: 1px solid #3a4b64;
+        border-radius: 6px;
+        background: #17243a;
+        color: var(--text);
+        cursor: pointer;
+      }
+
+      .capture-upload-actions {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+      }
+
+      .form-actions {
+        justify-content: flex-start;
+        padding-bottom: 1px;
+      }
+
+      button {
+        min-height: 42px;
+        padding: 9px 14px;
+        border: 1px solid transparent;
+        border-radius: 9px;
+        cursor: pointer;
+        font-weight: 700;
+        transition: background-color 140ms ease, border-color 140ms ease, opacity 140ms ease;
+      }
+
+      button:disabled {
+        cursor: not-allowed;
+        opacity: 0.48;
+      }
+
+      .primary-button {
+        background: #2563eb;
+        color: white;
+      }
+
+      .primary-button:hover:not(:disabled) {
+        background: #3478f6;
+      }
+
+      .secondary-button {
+        border-color: #3a4b64;
+        background: #17243a;
+        color: var(--text);
+      }
+
+      .secondary-button:hover:not(:disabled) {
+        border-color: #647995;
+      }
+
+      .helper-text {
+        margin: 13px 0 0;
+        font-size: 0.78rem;
+        line-height: 1.5;
+      }
+
+      .status-line {
+        min-height: 22px;
+        margin: 16px 0 0;
+        color: #bfdbfe;
+        font-size: 0.84rem;
+      }
+
+      .status-line[data-error="true"] {
+        color: #fda4af;
+      }
+
+      .workspace-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.8fr) minmax(300px, 0.8fr);
+        align-items: start;
+        gap: 20px;
+      }
+
+      .main-column,
+      .side-column {
+        display: grid;
+        min-width: 0;
+        gap: 20px;
+      }
+
+      .chart-panel,
+      .capture-panel,
+      .zones-panel,
+      .plan-panel {
+        padding: 18px;
+      }
+
+      .chart-panel .panel-heading,
+      .capture-panel .panel-heading,
+      .zones-panel .panel-heading,
+      .plan-panel .panel-heading {
+        margin-bottom: 14px;
+      }
+
+      .chart-legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        color: var(--muted);
+        font-size: 0.75rem;
+      }
+
+      .legend-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .legend-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+      }
+
+      .legend-fvg {
+        background: #38bdf8;
+      }
+
+      .legend-order-block {
+        background: var(--amber);
+      }
+
+      #chart {
+        position: relative;
+        width: 100%;
+        height: clamp(340px, 48vw, 500px);
+        overflow: hidden;
+        border: 1px solid #26364f;
+        border-radius: 10px;
+        background: #0f172a;
+      }
+
+      #zone-overlay {
+        position: absolute;
+        z-index: 2;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+      }
+
+      .capture-slot {
+        display: grid;
+        min-height: 180px;
+        place-items: center;
+        padding: 20px;
+        border: 1px dashed #3b4e69;
+        border-radius: 10px;
+        background: rgb(12 22 39 / 55%);
+        text-align: center;
+      }
+
+      .capture-slot p {
+        max-width: 330px;
+        margin: 0;
+        color: var(--muted);
+        font-size: 0.85rem;
+        line-height: 1.55;
+      }
+
+      .capture-preview {
+        display: grid;
+        width: 100%;
+        justify-items: center;
+        gap: 10px;
+      }
+
+      .capture-image-wrap {
+        position: relative;
+        display: inline-block;
+        max-width: 100%;
+      }
+
+      .capture-preview img {
+        display: block;
+        max-width: 100%;
+        max-height: 480px;
+        border-radius: 7px;
+        object-fit: contain;
+      }
+
+      .image-analysis-overlay {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+        pointer-events: none;
+      }
+
+      .capture-preview figcaption {
+        max-width: 100%;
+        overflow-wrap: anywhere;
+        color: var(--muted);
+        font-size: 0.78rem;
+        text-align: center;
+      }
+
+      .image-analysis-results {
+        width: 100%;
+        margin-top: 16px;
+      }
+
+      .image-analysis-results h3 {
+        margin: 0 0 10px;
+        color: #dce7f5;
+        font-size: 0.88rem;
+      }
+
+      .analysis-legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 14px;
+        margin-bottom: 12px;
+        color: #cbd7e8;
+        font-size: 0.75rem;
+      }
+
+      .analysis-legend-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .analysis-legend-swatch {
+        width: 10px;
+        height: 10px;
+        border: 2px solid currentColor;
+        border-radius: 2px;
+      }
+
+      .image-analysis-list {
+        display: grid;
+        gap: 8px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        text-align: left;
+      }
+
+      .image-analysis-list li {
+        padding: 9px 11px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: rgb(12 22 39 / 65%);
+        color: #cbd7e8;
+        font-size: 0.78rem;
+        line-height: 1.5;
+      }
+
+      .image-analysis-disclaimer {
+        margin: 10px 0 0;
+        color: var(--muted);
+        font-size: 0.74rem;
+        line-height: 1.5;
+      }
+
+      .annotated-image-output {
+        display: grid;
+        justify-items: center;
+        gap: 12px;
+        margin-top: 20px;
+        padding: 16px;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        background: rgb(12 22 39 / 65%);
+      }
+
+      .annotated-image-output[hidden] {
+        display: none;
+      }
+
+      .annotated-image-output h3 {
+        width: 100%;
+        margin: 0;
+        color: #dce7f5;
+        font-size: 0.9rem;
+      }
+
+      .annotated-image-output img {
+        display: block;
+        max-width: 100%;
+        max-height: 560px;
+        border-radius: 7px;
+        object-fit: contain;
+      }
+
+      .annotated-image-output a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 40px;
+        padding: 8px 13px;
+        border: 1px solid #3a4b64;
+        border-radius: 8px;
+        background: #17243a;
+        color: var(--text);
+        font-size: 0.82rem;
+        font-weight: 700;
+        text-decoration: none;
+      }
+
+      .annotated-image-output a:hover {
+        border-color: #647995;
+      }
+
+      .count-badge {
+        padding: 4px 9px;
+        background: #1b2b44;
+        color: #bfdbfe;
+        font-size: 0.76rem;
+        font-weight: 700;
+      }
+
+      .analysis-steps {
+        display: grid;
+        gap: 9px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .analysis-step {
+        display: grid;
+        gap: 5px;
+        padding: 11px 12px;
+        border: 1px solid var(--border);
+        border-left: 3px solid #52647e;
+        border-radius: 9px;
+        background: rgb(12 22 39 / 65%);
+      }
+
+      .analysis-step[data-state="confirmed"] {
+        border-left-color: var(--green);
+      }
+
+      .analysis-step[data-state="blocked"] {
+        border-left-color: var(--amber);
+      }
+
+      .analysis-step[data-state="signal"] {
+        border-left-color: var(--accent);
+      }
+
+      .step-timeframe {
+        color: #dce7f5;
+        font-size: 0.78rem;
+        font-weight: 700;
+      }
+
+      .step-detail {
+        color: var(--muted);
+        font-size: 0.76rem;
+        line-height: 1.45;
+      }
+
+      .strategy-signal {
+        margin: 12px 0 0;
+        padding: 11px 12px;
+        border: 1px solid #344763;
+        border-radius: 9px;
+        background: #0c1627;
+        color: #cbd7e8;
+        font-size: 0.8rem;
+        line-height: 1.5;
+      }
+
+      .strategy-signal[data-state="signal"] {
+        border-color: rgb(96 165 250 / 50%);
+        color: #bfdbfe;
+      }
+
+      .probability-note {
+        margin: 0 0 14px;
+        padding: 10px 12px;
+        border: 1px solid rgb(251 191 36 / 24%);
+        border-radius: 9px;
+        background: rgb(251 191 36 / 6%);
+        color: #fde68a;
+        font-size: 0.78rem;
+        line-height: 1.5;
+      }
+
+      .zone-list {
+        display: grid;
+        gap: 10px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .zone-card {
+        padding: 13px;
+        border: 1px solid var(--border);
+        border-left: 3px solid var(--accent);
+        border-radius: 10px;
+        background: rgb(12 22 39 / 65%);
+      }
+
+      .zone-card[data-direction="bullish"] {
+        border-left-color: var(--green);
+      }
+
+      .zone-card[data-direction="bearish"] {
+        border-left-color: var(--red);
+      }
+
+      .zone-card-heading,
+      .zone-card-meta {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+
+      .zone-card-heading {
+        margin-bottom: 10px;
+      }
+
+      .zone-name {
+        font-size: 0.86rem;
+        font-weight: 700;
+      }
+
+      .zone-direction {
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+      }
+
+      [data-direction="bullish"] .zone-direction {
+        color: var(--green);
+      }
+
+      [data-direction="bearish"] .zone-direction {
+        color: var(--red);
+      }
+
+      .zone-card-meta {
+        flex-wrap: wrap;
+        color: var(--muted);
+        font-size: 0.74rem;
+      }
+
+      .probability-badge {
+        padding: 4px 7px;
+        color: #d3deec;
+        font-size: 0.7rem;
+      }
+
+      .empty-state,
+      .plan-comment {
+        margin: 0;
+        color: var(--muted);
+        font-size: 0.83rem;
+        line-height: 1.6;
+      }
+
+      .plan-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 9px;
+        margin: 0 0 14px;
+      }
+
+      .plan-item {
+        min-width: 0;
+        padding: 10px;
+        border: 1px solid var(--border);
+        border-radius: 9px;
+        background: rgb(12 22 39 / 65%);
+      }
+
+      .plan-item dt {
+        margin-bottom: 5px;
+        color: var(--muted);
+        font-size: 0.72rem;
+      }
+
+      .plan-item dd {
+        margin: 0;
+        overflow-wrap: anywhere;
+        font-size: 0.88rem;
+        font-weight: 700;
+      }
+
+      .plan-entry dd {
+        color: #93c5fd;
+      }
+
+      .plan-invalidation dd {
+        color: var(--amber);
+      }
+
+      .plan-target dd {
+        color: var(--green);
+      }
+
+      .disclaimer {
+        margin: 22px 0 0;
+        color: #8192aa;
+        font-size: 0.75rem;
+        line-height: 1.55;
+        text-align: center;
+      }
+
+      @media (max-width: 960px) {
+        .connection-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .workspace-grid {
+          grid-template-columns: minmax(0, 1fr);
+        }
+
+        .side-column {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          align-items: start;
+        }
+      }
+
+      @media (max-width: 620px) {
+        .page-shell {
+          width: min(100% - 24px, 560px);
+          padding-top: 22px;
+        }
+
+        .page-header,
+        .panel-heading {
+          align-items: flex-start;
+        }
+
+        .page-header {
+          flex-direction: column;
+        }
+
+        .connection-panel,
+        .chart-panel,
+        .capture-panel,
+        .zones-panel,
+        .plan-panel {
+          padding: 15px;
+        }
+
+        .connection-grid,
+        .side-column {
+          grid-template-columns: minmax(0, 1fr);
+        }
+
+        .form-actions {
+          flex-wrap: wrap;
+        }
+
+        #chart {
+          height: 360px;
+        }
+
+        .plan-grid {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+    </style>
+    <script defer src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.0.8/dist/lightweight-charts.standalone.production.js"></script>
+    <script defer src="./script.js"></script>
+  </head>
+  <body>
+    <div class="page-shell">
+      <header class="page-header">
+        <div>
+          <p class="eyebrow">Espace d’analyse</p>
+          <h1>TradeView</h1>
+          <p class="subtitle">Analysez la structure du marché selon une lecture SMC-ICT multi-unité.</p>
+        </div>
+        <span class="free-badge">Outils gratuits et open source</span>
+      </header>
+
+      <section class="panel connection-panel" aria-labelledby="connection-title">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">Données de marché</p>
+            <h2 id="connection-title">Référence de flux Exness</h2>
+          </div>
+        </div>
+
+        <form id="feed-controls">
+          <div class="connection-grid">
+            <div class="field">
+              <label for="app-id">Identifiant de connexion</label>
+              <input
+                id="app-id"
+                name="app-id"
+                type="text"
+                inputmode="numeric"
+                pattern="[0-9]+"
+                autocomplete="off"
+                placeholder="Ex. 12345"
+                required
+              >
+            </div>
+            <div class="field">
+              <label for="symbol">Symbole</label>
+              <input
+                id="symbol"
+                name="symbol"
+                type="text"
+                value="R_100"
+                pattern="[A-Za-z0-9_]{2,30}"
+                autocomplete="off"
+                required
+              >
+            </div>
+            <div class="field">
+              <span class="field-label">Unités d’analyse</span>
+              <output class="timeframe-summary">H1 → M30 → M15 → M5</output>
+            </div>
+            <div class="form-actions">
+              <button class="primary-button" id="connect-button" type="submit">Connecter</button>
+              <button class="secondary-button" id="disconnect-button" type="button" disabled>Déconnecter</button>
+            </div>
+          </div>
+          <div class="field capture-upload-field">
+            <label for="chart-screenshot">Importer une capture d’écran</label>
+            <input
+              id="chart-screenshot"
+              name="chart-screenshot"
+              type="file"
+              accept="image/*"
+              aria-describedby="capture-upload-help"
+            >
+            <div class="capture-upload-actions">
+              <button class="primary-button" id="analyze-image-button" type="button" disabled>Analyser l’image</button>
+              <button class="secondary-button" id="download-annotated-button" type="button" disabled>Télécharger l’image annotée</button>
+            </div>
+            <span class="helper-text" id="capture-upload-help">Repérage heuristique local des Order Blocks et FVG/IVG. Seuls leurs rectangles colorés sont dessinés sur la capture et dans le PNG exporté ; aucun texte, libellé ni flèche n’est ajouté.</span>
+          </div>
+          <p class="helper-text">Libellés Exness uniquement : cette version utilise toujours le flux WebSocket public Deriv et requiert un App ID Deriv. Ce n’est pas une connexion Exness.</p>
+        </form>
+
+        <p class="status-line" id="status" role="status" aria-live="polite">En attente de connexion.</p>
+      </section>
+
+      <main class="workspace-grid">
+        <div class="main-column">
+          <section class="panel chart-panel" aria-labelledby="chart-title">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">Marché</p>
+                <h2 id="chart-title">Graphique M5 en chandeliers</h2>
+              </div>
+              <div class="chart-legend" aria-label="Légende des zones">
+                <span class="legend-item"><span class="legend-dot legend-fvg"></span>FVG</span>
+                <span class="legend-item"><span class="legend-dot legend-order-block"></span>Order Block</span>
+              </div>
+            </div>
+            <div id="chart" role="img" aria-label="Graphique de marché interactif">
+              <svg id="zone-overlay" aria-hidden="true" focusable="false"></svg>
+            </div>
+          </section>
+
+          <section class="panel capture-panel" aria-labelledby="captures-title">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">Historique visuel</p>
+                <h2 id="captures-title">Captures d’écran du graphique</h2>
+              </div>
+            </div>
+            <div id="chart-captures" class="capture-slot" aria-live="polite">
+              <p>Aucune capture sélectionnée. Utilisez le champ d’importation ci-dessus.</p>
+            </div>
+            <div class="image-analysis-results" id="image-analysis-results" aria-live="polite"></div>
+            <section class="annotated-image-output" id="annotated-image-output" aria-labelledby="annotated-image-title" hidden>
+              <h3 id="annotated-image-title">Image finale annotée</h3>
+              <img id="annotated-image-preview" alt="Capture de graphique avec des rectangles colorés sur les Order Blocks et FVG">
+              <a id="annotated-image-download" href="#" download>Télécharger l’image PNG</a>
+            </section>
+          </section>
+        </div>
+
+        <aside class="side-column" aria-label="Résultats de l’analyse">
+          <section class="panel strategy-panel" aria-labelledby="strategy-title">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">Stratégie SMC-ICT</p>
+                <h2 id="strategy-title">Confluence multi-unité</h2>
+              </div>
+            </div>
+            <ol class="analysis-steps" id="analysis-steps" aria-live="polite">
+              <li class="analysis-step" data-state="waiting">
+                <span class="step-timeframe">H1 · Tendance</span>
+                <span class="step-detail">En attente des données de marché.</span>
+              </li>
+              <li class="analysis-step" data-state="waiting">
+                <span class="step-timeframe">M30 · Confirmation</span>
+                <span class="step-detail">En attente des données de marché.</span>
+              </li>
+              <li class="analysis-step" data-state="waiting">
+                <span class="step-timeframe">M15 · Zone de précision</span>
+                <span class="step-detail">En attente des données de marché.</span>
+              </li>
+              <li class="analysis-step" data-state="waiting">
+                <span class="step-timeframe">M5 · Déclencheur</span>
+                <span class="step-detail">En attente des données de marché.</span>
+              </li>
+            </ol>
+            <p class="strategy-signal" id="strategy-signal" role="status" aria-live="polite">
+              En attente des quatre unités de temps.
+            </p>
+          </section>
+
+          <section class="panel zones-panel" aria-labelledby="zones-title">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">Détection technique</p>
+                <h2 id="zones-title">Zones et probabilités</h2>
+              </div>
+              <span class="count-badge" id="zones-count" aria-label="Nombre de zones actives">0</span>
+            </div>
+            <p class="probability-note" id="probability-note">
+              Aucune probabilité n’est estimée : le détecteur identifie les zones, mais n’utilise pas de modèle probabiliste.
+            </p>
+            <div id="detected-zones" aria-live="polite">
+              <p class="empty-state">Les zones M15 apparaîtront après la connexion.</p>
+            </div>
+          </section>
+
+          <section class="panel plan-panel" aria-labelledby="plan-title">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">Niveaux indicatifs</p>
+                <h2 id="plan-title">Plan basé sur la zone récente</h2>
+              </div>
+            </div>
+            <div id="plan-details">
+              <p class="plan-comment">Les niveaux s’afficheront lorsqu’une zone active sera détectée.</p>
+            </div>
+          </section>
+        </aside>
+      </main>
+
+      <footer>
+        <p class="disclaimer">
+          Outil de visualisation uniquement. Les zones détectées et niveaux affichés ne constituent pas un conseil financier ni une garantie de résultat.
+        </p>
+      </footer>
+    </div>
+  </body>
+</html>
